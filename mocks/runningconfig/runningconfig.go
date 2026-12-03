@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	v1alpha1 "github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	client "github.com/sdcio/kubectl-sdc/pkg/client"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -110,10 +110,10 @@ func (m *MockRunningConfigClient) EXPECT() *MockRunningConfigClientMockRecorder 
 }
 
 // GetRunningConfig mocks base method.
-func (m *MockRunningConfigClient) GetRunningConfig(ctx context.Context, namespace, name string, format client.Format) (*v1alpha1.TargetRunningConfig, error) {
+func (m *MockRunningConfigClient) GetRunningConfig(ctx context.Context, namespace, name string, format client.Format) (*configapiv1.TargetRunningConfig, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetRunningConfig", ctx, namespace, name, format)
-	ret0, _ := ret[0].(*v1alpha1.TargetRunningConfig)
+	ret0, _ := ret[0].(*configapiv1.TargetRunningConfig)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	mockapply "github.com/sdcio/kubectl-sdc/mocks/apply"
 	"go.uber.org/mock/gomock"
 )
@@ -43,10 +43,10 @@ spec:
 	ctrl := gomock.NewController(t)
 	cl := mockapply.NewMockApplyClient(ctrl)
 
-	var got *v1alpha1.TargetClearDeviation
+	var got *configapiv1.TargetClearDeviation
 	cl.EXPECT().
 		ClearTargetDeviations(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, resource *v1alpha1.TargetClearDeviation) ([]string, error) {
+		DoAndReturn(func(_ context.Context, resource *configapiv1.TargetClearDeviation) ([]string, error) {
 			got = resource
 			return nil, nil
 		})
@@ -89,10 +89,10 @@ spec:
 	ctrl := gomock.NewController(t)
 	cl := mockapply.NewMockApplyClient(ctrl)
 
-	var got *v1alpha1.TargetClearDeviation
+	var got *configapiv1.TargetClearDeviation
 	cl.EXPECT().
 		ClearTargetDeviations(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, resource *v1alpha1.TargetClearDeviation) ([]string, error) {
+		DoAndReturn(func(_ context.Context, resource *configapiv1.TargetClearDeviation) ([]string, error) {
 			got = resource
 			return nil, nil
 		})

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	v1alpha1 "github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	mockrunningconfig "github.com/sdcio/kubectl-sdc/mocks/runningconfig"
 	"github.com/sdcio/kubectl-sdc/pkg/client"
 	sdcpb "github.com/sdcio/sdc-protos/sdcpb"
@@ -46,7 +46,7 @@ func TestRunXPathDecodesPathValuesAndRequestsXPath(t *testing.T) {
 	}
 
 	cl.EXPECT().GetRunningConfig(gomock.Any(), "default", "srl1", client.FormatXPath).
-		Return(&v1alpha1.TargetRunningConfig{Value: string(raw)}, nil)
+		Return(&configapiv1.TargetRunningConfig{Value: string(raw)}, nil)
 
 	got, err := Run(context.Background(), cl, "default", "srl1", client.FormatXPath)
 	if err != nil {

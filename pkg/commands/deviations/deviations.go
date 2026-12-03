@@ -9,7 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	"github.com/sdcio/kubectl-sdc/pkg/client"
 	"github.com/sdcio/kubectl-sdc/pkg/types"
 	fuzzyfinder "github.com/steiler/go-fuzzyfinder"
@@ -30,7 +30,7 @@ var (
 type DeviationClient interface {
 	GetDeviationByName(ctx context.Context, namespace string, deviationName string) (*types.IntentDeviations, error)
 	GetDeviationsByTarget(ctx context.Context, namespace string, targetName string) (types.Deviations, error)
-	ClearTargetDeviations(ctx context.Context, resource *v1alpha1.TargetClearDeviation) ([]string, error)
+	ClearTargetDeviations(ctx context.Context, resource *configapiv1.TargetClearDeviation) ([]string, error)
 }
 
 // reasonInitial returns the first uppercase character of the reason in brackets

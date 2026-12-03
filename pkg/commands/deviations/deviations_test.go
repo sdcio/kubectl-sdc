@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	v1alpha1 "github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	mockdeviations "github.com/sdcio/kubectl-sdc/mocks/deviations"
 	"github.com/sdcio/kubectl-sdc/pkg/types"
 	fuzzyfinder "github.com/steiler/go-fuzzyfinder"
@@ -237,7 +237,7 @@ func TestRun_RevertClearsSelectedDeviations(t *testing.T) {
 
 	cl := mockdeviations.NewMockDeviationClient(ctrl)
 	cl.EXPECT().GetDeviationsByTarget(gomock.Any(), "default", "target-1").Return(newTestDeviations(), nil)
-	cl.EXPECT().ClearTargetDeviations(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, resource *v1alpha1.TargetClearDeviation) ([]string, error) {
+	cl.EXPECT().ClearTargetDeviations(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, resource *configapiv1.TargetClearDeviation) ([]string, error) {
 		if resource.Name != "target-1" {
 			return nil, errors.New("unexpected target name")
 		}

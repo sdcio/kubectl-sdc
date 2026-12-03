@@ -8,14 +8,14 @@ import (
 	"io"
 	"os"
 
-	"github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	k8syaml "k8s.io/apimachinery/pkg/util/yaml"
 )
 
 // ApplyClient defines the interface for apply operations.
 type ApplyClient interface {
-	ClearTargetDeviations(ctx context.Context, resource *v1alpha1.TargetClearDeviation) ([]string, error)
+	ClearTargetDeviations(ctx context.Context, resource *configapiv1.TargetClearDeviation) ([]string, error)
 }
 
 // Apply reads each file (or stdin when path is "-"), decodes all YAML/JSON
@@ -67,7 +67,7 @@ func applyDocuments(ctx context.Context, cl ApplyClient, namespace string, data 
 
 func applyResource(ctx context.Context, cl ApplyClient, namespace string, kind string, raw json.RawMessage, out, errOut io.Writer) error {
 	switch kind {
-	case v1alpha1.TargetClearDeviationKind:
+	case configapiv1.TargetClearDeviationKind:
 		return applyTargetClearDeviation(ctx, cl, namespace, raw, out, errOut)
 	default:
 		return fmt.Errorf("unsupported kind %q", kind)
@@ -75,7 +75,7 @@ func applyResource(ctx context.Context, cl ApplyClient, namespace string, kind s
 }
 
 func applyTargetClearDeviation(ctx context.Context, cl ApplyClient, namespace string, raw json.RawMessage, out, errOut io.Writer) error {
-	var resource v1alpha1.TargetClearDeviation
+	var resource configapiv1.TargetClearDeviation
 	if err := json.Unmarshal(raw, &resource); err != nil {
 		return fmt.Errorf("decoding TargetClearDeviation: %w", err)
 	}
