@@ -24,9 +24,9 @@ const (
 
 var (
 	// deviationGVR and targetGVR are derived from config-server's served API
-	// version so a version bump only requires updating the configv1 import.
-	deviationGVR = configapi.SchemeGroupVersion.WithResource(configapi.DeviationPlural)
-	targetGVR    = configapi.SchemeGroupVersion.WithResource(configapi.TargetPlural)
+	// version so a version bump only requires updating the configapiv1 import.
+	deviationGVR = configapiv1.SchemeGroupVersion.WithResource(configapi.DeviationPlural)
+	targetGVR    = configapiv1.SchemeGroupVersion.WithResource(configapi.TargetPlural)
 )
 
 type ConfigClient struct {
