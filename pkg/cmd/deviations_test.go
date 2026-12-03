@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	"github.com/sdcio/kubectl-sdc/pkg/types"
 	"github.com/spf13/cobra"
 	"k8s.io/cli-runtime/pkg/genericiooptions"
@@ -187,7 +187,7 @@ func TestFormatSelectedDeviations(t *testing.T) {
 			t.Fatalf("formatSelectedDeviations() unexpected error: %v", err)
 		}
 
-		var resource v1alpha1.TargetClearDeviation
+		var resource configapiv1.TargetClearDeviation
 		if err := yaml.Unmarshal([]byte(out), &resource); err != nil {
 			t.Fatalf("yaml.Unmarshal() unexpected error: %v", err)
 		}
@@ -208,7 +208,7 @@ func TestFormatSelectedDeviations(t *testing.T) {
 			t.Fatalf("formatSelectedDeviations() unexpected error: %v", err)
 		}
 
-		var resource v1alpha1.TargetClearDeviation
+		var resource configapiv1.TargetClearDeviation
 		if err := json.Unmarshal([]byte(out), &resource); err != nil {
 			t.Fatalf("json.Unmarshal() unexpected error: %v", err)
 		}

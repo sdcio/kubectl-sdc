@@ -3,14 +3,14 @@ package client
 import (
 	"fmt"
 
-	"github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 
 	"github.com/sdcio/kubectl-sdc/pkg/types"
 	"github.com/sdcio/sdc-protos/sdcpb"
 	"google.golang.org/protobuf/encoding/prototext"
 )
 
-func ConvertDeviations(devs *v1alpha1.DeviationList) (types.Deviations, error) {
+func ConvertDeviations(devs *configapiv1.DeviationList) (types.Deviations, error) {
 	result := types.Deviations{}
 	for _, dev := range devs.Items {
 		intentDev, err := ConvertDeviationIntent(&dev)
@@ -22,7 +22,7 @@ func ConvertDeviations(devs *v1alpha1.DeviationList) (types.Deviations, error) {
 	return result, nil
 }
 
-func ConvertDeviationIntent(d *v1alpha1.Deviation) (*types.IntentDeviations, error) {
+func ConvertDeviationIntent(d *configapiv1.Deviation) (*types.IntentDeviations, error) {
 	if d.Spec.DeviationType == nil {
 		return nil, fmt.Errorf("deviation type field is nil for deviation %s", d.GetName())
 	}
@@ -49,7 +49,7 @@ func ConvertDeviationIntent(d *v1alpha1.Deviation) (*types.IntentDeviations, err
 	return result, nil
 }
 
-func ConvertDeviation(d *v1alpha1.ConfigDeviation) (*types.Deviation, error) {
+func ConvertDeviation(d *configapiv1.ConfigDeviation) (*types.Deviation, error) {
 	var err error
 	desired := ""
 	current := ""
@@ -69,11 +69,11 @@ func ConvertDeviation(d *v1alpha1.ConfigDeviation) (*types.Deviation, error) {
 	return types.NewDeviation(d.Path, desired, current, d.Reason), nil
 }
 
-func ConvertDeviationType(dt v1alpha1.DeviationType) (types.DeviationType, error) {
+func ConvertDeviationType(dt configapiv1.DeviationType) (types.DeviationType, error) {
 	switch dt {
-	case v1alpha1.DeviationType_TARGET:
+	case configapiv1.DeviationType_TARGET:
 		return types.DeviationTypeTarget, nil
-	case v1alpha1.DeviationType_CONFIG:
+	case configapiv1.DeviationType_CONFIG:
 		return types.DeviationTypeConfig, nil
 	default:
 		return types.DeviationTypeUnknown, fmt.Errorf("unknown deviation type %v", dt)

@@ -5,21 +5,28 @@ import (
 	"fmt"
 	"strings"
 
-	v1Config "github.com/sdcio/config-server/apis/config"
-	"github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapi "github.com/sdcio/config-server/apis/config"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	configCR "github.com/sdcio/config-server/pkg/generated/clientset/versioned"
 	"github.com/sdcio/kubectl-sdc/pkg/types"
 	sdcpb "github.com/sdcio/sdc-protos/sdcpb"
 	"google.golang.org/protobuf/encoding/protojson"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/metadata"
 	"k8s.io/client-go/rest"
 )
 
 const (
-	// TargetLabel is the label used to identify targets in Kubernetes
-	TargetLabel = "config.sdcio.dev/targetName"
+	// TargetLabel is the label config-server sets on Deviations (and other
+	// target-scoped resources) to identify the owning Target.
+	TargetLabel = configapi.TargetNameKey
+)
+
+var (
+	// deviationGVR and targetGVR are derived from config-server's served API
+	// version so a version bump only requires updating the configv1 import.
+	deviationGVR = configapi.SchemeGroupVersion.WithResource(configapi.DeviationPlural)
+	targetGVR    = configapi.SchemeGroupVersion.WithResource(configapi.TargetPlural)
 )
 
 type ConfigClient struct {
@@ -50,7 +57,7 @@ func NewConfigClient(restConfig *rest.Config) (*ConfigClient, error) {
 
 // GetDeviationByName retrieves a specific deviation by name and converts it to the internal type
 func (c *ConfigClient) GetDeviationByName(ctx context.Context, namespace string, deviationName string) (*types.IntentDeviations, error) {
-	resp, err := c.c.ConfigV1alpha1().Deviations(namespace).Get(ctx, deviationName, metav1.GetOptions{})
+	resp, err := c.c.ConfigV1().Deviations(namespace).Get(ctx, deviationName, metav1.GetOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +69,7 @@ func (c *ConfigClient) GetDeviationByName(ctx context.Context, namespace string,
 func (c *ConfigClient) GetDeviationsByTarget(ctx context.Context, namespace string, targetName string) (types.Deviations, error) {
 	labelselector := metav1.FormatLabelSelector(&metav1.LabelSelector{MatchLabels: map[string]string{TargetLabel: targetName}})
 
-	resp, err := c.c.ConfigV1alpha1().Deviations(namespace).List(ctx, metav1.ListOptions{LabelSelector: labelselector})
+	resp, err := c.c.ConfigV1().Deviations(namespace).List(ctx, metav1.ListOptions{LabelSelector: labelselector})
 	if err != nil {
 		return nil, err
 	}
@@ -71,20 +78,13 @@ func (c *ConfigClient) GetDeviationsByTarget(ctx context.Context, namespace stri
 }
 
 func (c *ConfigClient) ListDeviationNames(ctx context.Context, namespace string, labels map[string]string) ([]string, error) {
-	// Define the GVR for your CRD
-	gvr := schema.GroupVersionResource{
-		Group:    "config.sdcio.dev", // Replace with your actual group
-		Version:  "v1alpha1",
-		Resource: "deviations",
-	}
-
 	listOptions := metav1.ListOptions{}
 	if len(labels) > 0 {
 		listOptions.LabelSelector = metav1.FormatLabelSelector(&metav1.LabelSelector{MatchLabels: labels})
 	}
 
 	// This call sends the "Accept: application/json;as=PartialObjectMetadataList" header automatically
-	list, err := c.mdClient.Resource(gvr).Namespace(namespace).List(ctx, listOptions)
+	list, err := c.mdClient.Resource(deviationGVR).Namespace(namespace).List(ctx, listOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -98,16 +98,16 @@ func (c *ConfigClient) ListDeviationNames(ctx context.Context, namespace string,
 }
 
 func (c *ConfigClient) GetBlameTree(ctx context.Context, namespace string, device string) (*sdcpb.BlameTreeElement, error) {
-	restClient := c.c.ConfigV1alpha1().RESTClient()
+	restClient := c.c.ConfigV1().RESTClient()
 
-	obj := &v1alpha1.TargetConfigBlame{}
+	obj := &configapiv1.TargetConfigBlame{}
 
 	apiReq := restClient.
 		Get().
 		Namespace(namespace).
-		Resource(v1Config.TargetPlural).
+		Resource(configapi.TargetPlural).
 		Name(device).
-		SubResource(v1Config.SubResource_ConfigBlame)
+		SubResource(configapi.SubResource_ConfigBlame)
 
 	apiResult := apiReq.Do(ctx)
 
@@ -129,13 +129,7 @@ func (c *ConfigClient) GetBlameTree(ctx context.Context, namespace string, devic
 }
 
 func (c *ConfigClient) ListTargetNames(ctx context.Context, namespace string) ([]string, error) {
-	gvr := schema.GroupVersionResource{
-		Group:    "config.sdcio.dev",
-		Version:  "v1alpha1",
-		Resource: "targets",
-	}
-
-	resp, err := c.mdClient.Resource(gvr).Namespace(namespace).List(ctx, metav1.ListOptions{})
+	resp, err := c.mdClient.Resource(targetGVR).Namespace(namespace).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -151,21 +145,21 @@ func (c *ConfigClient) ListTargetNames(ctx context.Context, namespace string) ([
 
 // NewTargetClearDeviation builds a TargetClearDeviation request body from
 // internal deviation state, ready to be posted to the cleardeviation subresource.
-func NewTargetClearDeviation(namespace, targetName string, devs types.Deviations) *v1alpha1.TargetClearDeviation {
-	content := make([]v1alpha1.TargetClearDeviationConfig, 0, len(devs))
+func NewTargetClearDeviation(namespace, targetName string, devs types.Deviations) *configapiv1.TargetClearDeviation {
+	content := make([]configapiv1.TargetClearDeviationConfig, 0, len(devs))
 	for _, d := range devs {
-		content = append(content, v1alpha1.TargetClearDeviationConfig{
+		content = append(content, configapiv1.TargetClearDeviationConfig{
 			Name:  d.IntentName(),
 			Paths: d.DeviationPaths(),
 		})
 	}
 
-	r := &v1alpha1.TargetClearDeviation{
+	r := &configapiv1.TargetClearDeviation{
 		TypeMeta: metav1.TypeMeta{
-			Kind:       v1alpha1.TargetClearDeviationKind,
-			APIVersion: v1alpha1.SchemeGroupVersion.Identifier(),
+			Kind:       configapiv1.TargetClearDeviationKind,
+			APIVersion: configapiv1.SchemeGroupVersion.Identifier(),
 		},
-		Spec: &v1alpha1.TargetClearDeviationSpec{
+		Spec: &configapiv1.TargetClearDeviationSpec{
 			Config: content,
 		},
 	}
@@ -179,13 +173,13 @@ func NewTargetClearDeviation(namespace, targetName string, devs types.Deviations
 // server attached to the response. Per-entry failures reported in the
 // 200-OK body are turned into an error so callers don't mistake a
 // partial failure for success.
-func (c *ConfigClient) ClearTargetDeviations(ctx context.Context, resource *v1alpha1.TargetClearDeviation) ([]string, error) {
-	restClient := c.c.ConfigV1alpha1().RESTClient()
+func (c *ConfigClient) ClearTargetDeviations(ctx context.Context, resource *configapiv1.TargetClearDeviation) ([]string, error) {
+	restClient := c.c.ConfigV1().RESTClient()
 
 	result := restClient.
 		Post().
 		Namespace(resource.Namespace).
-		Resource(v1Config.TargetPlural).
+		Resource(configapi.TargetPlural).
 		Name(resource.Name).
 		SubResource(resource.SubResourceName()).
 		Body(resource).
@@ -195,7 +189,7 @@ func (c *ConfigClient) ClearTargetDeviations(ctx context.Context, resource *v1al
 		return nil, err
 	}
 
-	rsp := &v1alpha1.TargetClearDeviation{}
+	rsp := &configapiv1.TargetClearDeviation{}
 	if err := result.Into(rsp); err != nil {
 		return nil, fmt.Errorf("clear deviations: decode response: %w", err)
 	}
@@ -225,17 +219,17 @@ func (c *ConfigClient) ClearTargetDeviations(ctx context.Context, resource *v1al
 	return warnings, nil
 }
 
-func (c *ConfigClient) GetRunningConfig(ctx context.Context, namespace string, name string, format Format) (*v1alpha1.TargetRunningConfig, error) {
-	restClient := c.c.ConfigV1alpha1().RESTClient()
+func (c *ConfigClient) GetRunningConfig(ctx context.Context, namespace string, name string, format Format) (*configapiv1.TargetRunningConfig, error) {
+	restClient := c.c.ConfigV1().RESTClient()
 
-	obj := &v1alpha1.TargetRunningConfig{}
+	obj := &configapiv1.TargetRunningConfig{}
 
 	apiReq := restClient.
 		Get().
 		Namespace(namespace).
-		Resource(v1Config.TargetPlural).
+		Resource(configapi.TargetPlural).
 		Name(name).
-		SubResource(v1Config.SubResource_RunningConfig).
+		SubResource(configapi.SubResource_RunningConfig).
 		Param("format", string(format)) // TODO: this should become more enum like in the future, but for now we just assume the server will handle it correctly
 
 	apiResult := apiReq.Do(ctx)

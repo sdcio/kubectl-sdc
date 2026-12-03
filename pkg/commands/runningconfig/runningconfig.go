@@ -10,7 +10,7 @@ import (
 
 	"github.com/beevik/etree"
 	"github.com/fatih/color"
-	"github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	"github.com/sdcio/kubectl-sdc/pkg/client"
 	sdcpb "github.com/sdcio/sdc-protos/sdcpb"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -138,5 +138,5 @@ func wrapInConfig(xmlDoc *etree.Document) {
 }
 
 type RunningConfigClient interface {
-	GetRunningConfig(ctx context.Context, namespace string, name string, format client.Format) (*v1alpha1.TargetRunningConfig, error)
+	GetRunningConfig(ctx context.Context, namespace string, name string, format client.Format) (*configapiv1.TargetRunningConfig, error)
 }

@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	v1alpha1 "github.com/sdcio/config-server/apis/config/v1alpha1"
+	configapiv1 "github.com/sdcio/config-server/apis/config/v1"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -42,7 +42,7 @@ func (m *MockApplyClient) EXPECT() *MockApplyClientMockRecorder {
 }
 
 // ClearTargetDeviations mocks base method.
-func (m *MockApplyClient) ClearTargetDeviations(ctx context.Context, resource *v1alpha1.TargetClearDeviation) ([]string, error) {
+func (m *MockApplyClient) ClearTargetDeviations(ctx context.Context, resource *configapiv1.TargetClearDeviation) ([]string, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ClearTargetDeviations", ctx, resource)
 	ret0, _ := ret[0].([]string)
